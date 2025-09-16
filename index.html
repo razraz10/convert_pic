@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <title>ממיר תמונות</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   body {
     font-family: Arial, sans-serif;
@@ -73,7 +74,6 @@
     background: #1e7e34;
   }
 
-  /* רספונסיביות למובייל */
   @media (max-width: 600px) {
     .container {
       padding: 15px;
@@ -93,7 +93,7 @@
     <h2>בחר תמונה להמרה</h2>
     <input type="file" id="fileInput" accept="image/*" />
     <div id="buttons"></div>
-    <button id="downloadAll">הורד את כל הקבצים</button>
+    <button id="downloadAll">הורד את כל הקבצים כ־ZIP</button>
   </div>
 
 <script>
@@ -101,7 +101,7 @@ const fileInput = document.getElementById('fileInput');
 const buttonsDiv = document.getElementById('buttons');
 const downloadAllBtn = document.getElementById('downloadAll');
 
-let blobs = {}; // שמירת הקבצים
+let blobs = {};
 
 fileInput.addEventListener('change', async (event) => {
     const file = event.target.files[0];
@@ -117,7 +117,7 @@ fileInput.addEventListener('change', async (event) => {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0);
 
-        blobs = {}; 
+        blobs = {};
         buttonsDiv.innerHTML = '';
 
         const rasterFormats = ['image/png', 'image/jpeg', 'image/webp'];
@@ -180,13 +180,18 @@ fileInput.addEventListener('change', async (event) => {
     };
 });
 
-downloadAllBtn.addEventListener('click', () => {
-    Object.keys(blobs).forEach(fileName => {
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blobs[fileName]);
-        link.download = fileName;
-        link.click();
-    });
+downloadAllBtn.addEventListener('click', async () => {
+    const zip = new JSZip();
+
+    for (const fileName of Object.keys(blobs)) {
+        zip.file(fileName, blobs[fileName]);
+    }
+
+    const content = await zip.generateAsync({ type: "blob" });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(content);
+    link.download = "converted_files.zip";
+    link.click();
 });
 </script>
 </body>
